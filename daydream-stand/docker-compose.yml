@@ -1,0 +1,43 @@
+services:
+  app:
+    build:
+      context: ./
+      dockerfile: dockerfiles/DockerfileWeb
+    ports:
+      - "1337:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - daydream-net
+
+  db:
+    build:
+      context: ./
+      dockerfile: dockerfiles/DockerfileDB
+    environment:
+      MYSQL_ROOT_PASSWORD: Phaixe6Ait
+      MYSQL_DATABASE: daydream
+    volumes:
+      - ./dockerfiles/mysql-custom.cnf:/etc/mysql/conf.d/mysql-custom.cnf:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pPhaixe6Ait"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - daydream-net
+
+#  bot:
+#    build:
+#      context: ./
+#      dockerfile: dockerfiles/DockerfileBot
+#    restart: unless-stopped
+#    depends_on:
+#      - app
+#    networks:
+#      - daydream-net
+
+networks:
+  daydream-net:
+    driver: bridge

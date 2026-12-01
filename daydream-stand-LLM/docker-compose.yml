@@ -1,0 +1,82 @@
+services:
+  app:
+    build:
+      context: ./
+      dockerfile: dockerfiles/DockerfileWeb
+    ports:
+      - "1337:80"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - daydream-net
+
+  db:
+    build:
+      context: ./
+      dockerfile: dockerfiles/DockerfileDB
+    environment:
+      MYSQL_ROOT_PASSWORD: Phaixe6Ait
+      MYSQL_DATABASE: daydream
+    restart: unless-stopped
+    volumes:
+      - ./dockerfiles/mysql-custom.cnf:/etc/mysql/conf.d/mysql-custom.cnf:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pPhaixe6Ait"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - daydream-net
+
+#  bot:
+#    build:
+#      context: ./
+#      dockerfile: dockerfiles/DockerfileBot
+#    restart: unless-stopped
+#    depends_on:
+#      - app
+#    networks:
+#      - daydream-net
+
+  ollama:
+    build:
+      context: ./
+      dockerfile: dockerfiles/DockerfileOllama
+    container_name: daydream-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:11434/api/tags"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    networks:
+      - daydream-net
+
+  chatbot:
+    build:
+      context: ./
+      dockerfile: dockerfiles/DockerfileChatbot
+    container_name: daydream-chatbot
+    restart: unless-stopped
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+      - MODEL_NAME=qwen2.5:0.5b
+    ports:
+      - "5001:5000"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - daydream-net
+
+networks:
+  daydream-net:
+    driver: bridge
+
+volumes:
+  ollama_data:

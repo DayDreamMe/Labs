@@ -1,0 +1,3 @@
+FROM mysql:8.0
+COPY ./db/init/ /docker-entrypoint-initdb.d/
+COPY ./db/mysql-custom-config.cnf /etc/mysql/my.cnf

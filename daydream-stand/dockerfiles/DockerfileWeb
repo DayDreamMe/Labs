@@ -1,0 +1,19 @@
+FROM php:8.1-apache
+
+RUN apt-get update && apt-get install -y libapache2-mod-security2 modsecurity-crs \
+    && rm -rf /var/lib/apt/lists/*
+
+# PHP-расширения для работы с MySQL
+RUN docker-php-ext-install mysqli pdo pdo_mysql
+
+# ModSecurity: только настройки движка, без дублирующего Include CRS
+COPY ./web/modsec.conf /etc/modsecurity/modsecurity.conf
+RUN sed -i 's|^Include /usr/share/modsecurity-crs|#&|' /etc/apache2/mods-enabled/security2.conf 2>/dev/null || true
+
+RUN apache2ctl configtest
+
+COPY ./web/src/ /var/www/html/
+COPY ./web/assets/ /var/www/html/assets/
+RUN chown -R www-data:www-data /var/www/html
+
+EXPOSE 80
